@@ -1,0 +1,86 @@
+@startuml c4-container-target-architecture
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+LAYOUT_TOP_DOWN()
+LAYOUT_WITH_LEGEND()
+
+title C4 Container Diagram — Целевая архитектура "Будущее 2.0" (Год 1)
+
+Person(business_user, "Бизнес-пользователь", "Сотрудник клиники / финтеха / ИИ-подразделения")
+Person(regulator, "Регулятор", "ЦБ РФ, Росздравнадзор")
+
+System_Boundary(yandex_cloud, "Yandex Cloud") {
+
+    System_Boundary(platform, "Platform Layer — кросс-доменные сервисы") {
+        Container(portal, "Self-Service Portal", "Yandex DataLens + Data Catalog", "Единая точка входа. Row-Level Security. Data Discovery. Кастомные отчёты. Аутентификация через Yandex IAM + Keycloak")
+        Container(api_gateway, "API Gateway", "Yandex API Gateway", "Синхронная маршрутизация между доменами. Rate limiting. JWT-валидация")
+        Container(event_bus, "Event Bus", "Managed Kafka / Data Streams", "Асинхронная интеграция. Домены публикуют события, платформа и другие домены подписываются. Schema Registry, мониторинг качества данных")
+        Container(antifraud, "Anti-Fraud Service", "Python + Data Streams", "Real-time выявление мошеннических операций. Потребляет транзакции из Event Bus")
+    }
+
+    System_Boundary(medical_domain, "Medical Domain — Клиники") {
+        Container(cis_web, "CIS Web App", "Go + React, Managed Kubernetes", "Замена PowerBuilder. Приёмы, расписание, карты. Публикует доменные события в Event Bus")
+        Container(med_data_lake, "Medical Data Lake", "Object Storage + Data Proc", "Bronze/Silver/Gold. DICOM-изображения. Исторические данные из Legacy DWH (CDC). Подписывается на события из Event Bus")
+        Container(med_analytics, "Medical Analytics DB", "Managed ClickHouse", "Колоночная аналитика. Материализованные представления. ETL из Data Lake")
+        Container(med_bi, "Medical BI", "DataLens", "Отчёты клиник: загрузка, эффективность врачей, операционные показатели")
+    }
+
+    System_Boundary(fintech_domain, "Fintech Domain — Банк") {
+        Container(core_banking, "Core Banking Microservices", "Go / Java, Managed Kubernetes", "Кредиты, счета, транзакции. Публикует доменные и транзакционные события в Event Bus")
+        Container(payments_gw, "Payments Gateway", "Go, Managed Kubernetes (PCI-DSS scope)", "Платёжные операции. Изолированный PCI-DSS perimeter")
+        Container(risk_engine, "Risk Engine", "Managed ClickHouse + Data Streams", "Кредитный скоринг в реальном времени")
+        Container(fin_data_platform, "Fintech Data Platform", "Object Storage + Managed ClickHouse", "Аналитическая платформа. ETL-агрегации. Подписывается на события из Event Bus")
+        Container(fin_bi, "Fintech BI", "DataLens", "Финансовая отчётность, P&L, риск-метрики, compliance-отчёты для ЦБ")
+    }
+
+    System_Boundary(ai_domain, "AI Domain — ИИ-сервисы") {
+        Container(ml_serving, "ML Serving", "Python, Managed Kubernetes", "Инференс: диагностика, анализ снимков. Публикует результаты в Event Bus")
+        Container(ml_training, "ML Training Pipeline", "Data Proc + GPU VMs + MLflow", "Обучение, версионирование и деплой моделей в ML Serving")
+        Container(inference_api, "Inference API Gateway", "Yandex API Gateway", "Единая точка вызова ИИ-сервисов")
+    }
+}
+
+System_Ext(legacy_dwh, "Legacy DWH (Read-Only)", "SQL Server 2008 + Debezium CDC", "Исторические данные. Постепенный вывод из эксплуатации")
+
+' ═══════════════════════════════════════════
+' User interactions
+' ═══════════════════════════════════════════
+
+Rel(business_user, portal, "Строит отчёты, исследует данные", "HTTPS")
+Rel(business_user, cis_web, "Работает с пациентами", "HTTPS")
+Rel(regulator, fin_bi, "Compliance-отчётность", "HTTPS")
+
+' ═══════════════════════════════════════════
+' Platform layer: analytics + sync routing
+' ═══════════════════════════════════════════
+
+Rel(portal, med_analytics, "Аналитические запросы", "JDBC (Row-Level Security)")
+Rel(portal, fin_data_platform, "Аналитические запросы", "JDBC (Row-Level Security)")
+Rel(api_gateway, core_banking, "API-маршрутизация", "gRPC")
+Rel(api_gateway, inference_api, "API-маршрутизация", "gRPC")
+
+' ═══════════════════════════════════════════
+' Event Bus: асинхронная интеграция доменов
+' ═══════════════════════════════════════════
+
+Rel(cis_web, event_bus, "Доменные события", "Kafka Protobuf")
+Rel(core_banking, event_bus, "Доменные события + транзакции", "Kafka Protobuf")
+Rel(event_bus, med_data_lake, "Обогащение данных", "Kafka")
+Rel(event_bus, fin_data_platform, "Обогащение данных", "Kafka")
+Rel(event_bus, antifraud, "Транзакции (real-time)", "Kafka")
+
+' ═══════════════════════════════════════════
+' Cross-Domain: синхронные вызовы через API Gateway
+' ═══════════════════════════════════════════
+
+Rel(cis_web, api_gateway, "Создание счетов, отправка снимков ИИ", "gRPC")
+Rel(antifraud, core_banking, "Решение: блокировать/пропустить", "gRPC")
+
+' ═══════════════════════════════════════════
+' Legacy migration: CDC в облачные озёра
+' ═══════════════════════════════════════════
+
+Rel(legacy_dwh, med_data_lake, "CDC исторических данных", "Debezium → S3")
+Rel(legacy_dwh, fin_data_platform, "CDC исторических данных", "Debezium → S3")
+
+@enduml

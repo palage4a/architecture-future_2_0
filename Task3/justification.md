@@ -114,8 +114,23 @@ PowerBuilder блокирует развитие клиник: нет web-дос
 |--------|--------------|--------------------|
 | SQL Server 2008 | Managed PostgreSQL + Managed ClickHouse + Object Storage | End of Life, нет security-патчей, не масштабируется, не совместим с облаком |
 | PowerBuilder | CIS Web App (Go + React) | Нет web/mobile, нет пути в облако, невозможно масштабировать клиники |
-| Apache Camel ESB | Managed Kafka + API Gateway после пилота | Централизованная шина — узкое место, тормозит интеграцию новых доменов |
+| Apache Camel ESB | Managed Kafka + Kafka Streams + API Gateway + доменные сервисы | Централизованная шина — узкое место, тормозит интеграцию новых доменов. Функции ESB распределяются: асинхронная интеграция → Kafka, потоковая маршрутизация → Kafka Streams, синхронные вызовы → API Gateway, бизнес-логика → доменные сервисы |
 | Power BI | Yandex DataLens | Жёсткая связь со схемой SQL Server, отсутствие self-service каталога |
+
+---
+
+## Детализация замены ESB
+
+| Функция ESB (Apache Camel) | Чем заменяется | Где реализуется |
+|---|---|---|
+| Асинхронная маршрутизация сообщений | Managed Kafka | Event Bus (Platform Layer) |
+| Синхронная междоменная маршрутизация | Yandex API Gateway | Platform Layer |
+| Форматно-логический контроль (ФЛК) | Доменные сервисы (Go/Java) | Medical / Fintech Domain |
+| Трансформации и обогащение данных | Kafka Streams / доменные сервисы | Integration Team / Domain teams |
+| Content-Based Router, Splitter/Aggregator | Kafka Streams-топологии | Platform / Integration Team |
+| Retry, Dead Letter Queue | Встроенные механизмы Kafka + доменные сервисы | Platform / Domain teams |
+| Бизнес-логика в интеграционных маршрутах | Доменные сервисы | Medical / Fintech / AI Domain |
+| Контракты и совместимость сообщений | Schema Registry | Platform Layer |
 
 ---
 

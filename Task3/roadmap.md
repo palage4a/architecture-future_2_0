@@ -107,7 +107,7 @@
 |----|--------|-----------|----------------------|---------------------|
 | 2.1 | Развёртывание Managed Kafka + пилот Schema Registry | Event Bus готов к доменной интеграции, контракты проверены на ключевых топиках | Platform Team | Managed Kafka, Schema Registry |
 | 2.2 | Пилот data product contracts | Medical и Fintech публикуют первые события по согласованным контрактам | Medical Team / Fintech Team | Kafka, Protobuf/Avro, Schema Registry |
-| 2.3 | Миграция интеграций с ESB на Kafka | Устранение tight coupling, отказоустойчивость | Integration Team | Kafka Connect, сервисные адаптеры |
+| 2.3 | Миграция интеграций с ESB на распределённую event-driven архитектуру | Функции ESB распределены: асинхронная маршрутизация → Managed Kafka + Kafka Streams, синхронные вызовы → API Gateway, бизнес-логика → доменные сервисы. Устранение tight coupling, отказоустойчивость | Integration Team | Kafka Connect, сервисные адаптеры, API Gateway |
 | 2.4 | Замена PowerBuilder на CIS Web App (Go + React) | Web-интерфейс для операторов клиник, публикация доменных событий в Kafka | Medical Team | Managed Kubernetes, PostgreSQL, Kafka |
 | 2.5 | Пилот API Gateway | Проверена синхронная маршрутизация для ограниченного набора междоменных API | Platform Team | Yandex API Gateway |
 | 2.6 | Декомпозиция бизнес-логики из DWH в доменные сервисы | Логика клиник, банка и ИИ вынесена из хранимых процедур | Medical Team / Fintech Team / AI Team | Kubernetes, PostgreSQL |

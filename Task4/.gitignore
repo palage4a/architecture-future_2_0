@@ -1,0 +1,16 @@
+# Terraform local state and plugins
+tfplan
+.terraform/
+*.tfstate
+*.tfstate.*.backup
+*.tfstate.backup
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Real secrets should never be committed.
+# terraform.tfvars contains placeholders by default; replace values locally.
+*.tfvars.json

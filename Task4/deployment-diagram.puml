@@ -1,0 +1,62 @@
+@startuml
+skinparam backgroundColor #FEFEFE
+skinparam componentStyle rectangle
+skinparam linetype ortho
+
+title Диаграмма автоматизации развёртывания — Task 4\Будущее 2.0» Landing Zone (Yandex Cloud)
+
+package "Ручное управление (Cloud Console / CLI)" #FFE4E1 {
+    [Yandex Cloud Organization] as Org
+    [Cloud / Billing Account] as Cloud
+    [Folder] as Folder
+    [IAM токен / ключ сервисного аккаунта] as IAM
+    [Bootstrap backend bucket\n(для Terraform state)] as Backend
+}
+
+package "Infrastructure as Code (Terraform)" #E6F5D0 {
+    [VPC Network] as Net
+    [Subnets (3 AZ)] as Subnets
+    [NAT Gateway] as NAT
+    [Route Table] as RT
+    [Security Group] as SG
+    [Disks: boot + data] as Disks
+    [VM Bastion] as Bastion
+    [VM App Node] as App
+    [VM DB Node] as DB
+    [Service Account] as SA
+    [Object Storage Bucket\n(data lake landing)] as Bucket
+}
+
+cloud "Internet" as Internet
+actor "Администратор" as Admin
+database "Terraform State" as State
+
+Org --> Cloud
+Cloud --> Folder
+Folder --> IAM
+Folder --> Backend
+
+Admin --> IAM : аутентификация
+Admin --> State : хранит state
+Backend --> State
+
+Net --> Subnets
+Subnets --> RT
+RT --> NAT
+Subnets --> SG
+Disks --> Bastion
+Disks --> App
+Disks --> DB
+SA --> Bucket
+
+Bastion --> Internet : NAT / публичный IP
+App --> NAT : исходящий трафик
+DB --> NAT : исходящий трафик
+
+legend right
+  |= Цвет |= Значение |
+  | <#FFE4E1> | Ручное управление |
+  | <#E6F5D0> | Управляется Terraform |
+endlegend
+
+@enduml
